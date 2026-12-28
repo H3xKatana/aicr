@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -euo pipefail
+destination= url= head=false
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -o) destination="$2"; shift 2 ;;
+    -w|-H) shift 2 ;;
+    -sI) head=true; shift ;;
+    https://*) url="$1"; shift ;;
+    *) shift ;;
+  esac
+done
+if [[ "${head}" == true ]]; then
+  [[ "${url}" == https://github.com/NVIDIA/aicr/releases/latest ]] || exit 22
+  printf 'HTTP/2 302\r\nlocation: https://github.com/NVIDIA/aicr/releases/tag/%s\r\n\r\n' "${INSTALL_TEST_TAG}"
+  exit 0
+fi
+printf '%s\n' "${url}" >> "${INSTALL_TEST_DOWNLOADS}"
+if [[ -n "${destination}" && -f "${INSTALL_TEST_FIXTURES}/${url##*/}" ]]; then
+  cp "${INSTALL_TEST_FIXTURES}/${url##*/}" "${destination}"
+  printf '200'
+else
+  printf '404'
+fi
