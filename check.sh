@@ -12,6 +12,13 @@ tar -czf "$T/good/$a" -C "$T/c" aicr aicr-attestation.sigstore.json
 sum=$(openssl dgst -sha256 "$T/good/$a" | awk '{print $NF}'); echo "$sum  $a" > "$T/good/aicr_checksums.txt"
 cp "$T/good/"* "$T/corrupt/"; printf x >> "$T/corrupt/$a"
 export PATH="$H/bin:$PATH" AICR_NO_COMPLETIONS=1 INSTALL_TEST_TAG=v1.2.3 INSTALL_TEST_DOWNLOADS="$T/dl"
+# What the comment in install says about the host's own sha256sum on macOS.
+if [[ $os == darwin ]]; then
+  cd "$T/good"
+  if /sbin/sha256sum -c < aicr_checksums.txt; then echo "WRONG sha256sum -c without a file passed"; bad=1; else echo "ok    sha256sum -c without a file: refused"; fi
+  if /sbin/sha256sum -c - < aicr_checksums.txt; then echo "ok    sha256sum -c -: passed"; else echo "WRONG sha256sum -c - refused"; bad=1; fi
+  cd "$H"
+fi
 # try <name> <installer> <release> <expected: installed|refused> <on|off PATH>
 try() {
   local d="$T/$1" got=refused p=$PATH; [[ $5 == off ]] || p="$PATH:$d"
